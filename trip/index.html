@@ -707,6 +707,7 @@ body.swapping #days [data-day]:not(.past){outline:1.5px dashed color-mix(in srgb
 #yzview .yz-bar{background:var(--pc)}#yzview .yz-bar i{background:var(--pc)}
 #yzview .pill.pb[aria-pressed="true"],#yzview .pill.py[aria-pressed="true"]{background:var(--pc);border-color:var(--pcd);color:#fff}#yzview .pill.py[aria-pressed="true"]{color:var(--yzy-ink)}
 #yzview .yz-t thead th.pb,#yzview .yz-t thead th.py{color:var(--pcd)}
+#yzview .yz-gt{font-size:.74rem;color:var(--muted);font-weight:600;white-space:nowrap}#yzview .yz-t2{font-weight:500;color:var(--muted);font-size:.78rem}#yzview .md-row{cursor:default}
 #yzview .yz-sec{font:800 1rem var(--display);margin:6px 2px -4px;color:var(--ink)}
 #yzview .md-score{display:flex;align-items:center;gap:10px}#yzview .md-score>span{display:grid;justify-items:center;font-weight:700;font-size:.82rem;color:var(--pcd)}#yzview .md-score b{font:800 1.8rem var(--display);line-height:1}
 #yzview .md-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}#yzview .md-w{background:var(--pc);border-color:var(--pcd);color:#fff;font-weight:800}#yzview .md-w.py{color:var(--yzy-ink)}
@@ -2920,10 +2921,15 @@ function yzHomeHtml(){const all=yzGames(),live=all.filter(g=>!yzResult(g).done),
       <div class="hx"><table class="yz-lb"><thead><tr><th></th><th>Wins</th><th>Avg</th><th>Best</th><th>Bonus</th><th>Yatzys</th></tr></thead><tbody>
       ${st.list.map((p,i)=>`<tr><td class="${yzPc(p.name)}">${i===0&&p.wins?"👑 ":""}${esc(p.name)}</td><td><b>${p.wins}</b>/${p.games}</td><td>${Math.round(p.sum/p.games)}</td><td>${p.best}</td><td>${p.bonus}</td><td>${p.yz}</td></tr>`).join("")}
       </tbody></table></div></div>`:"";
-  const hist=all.filter(g=>yzResult(g).done);
-  const histHtml=hist.length?`<div class="card"><h3 class="yz-h">Games on the road</h3>${hist.map(g=>{const r=yzResult(g),w=r.winners.length===1?r.winners[0].id:null;
-      return `<button type="button" class="yz-hrow" data-yz="game" data-g="${g.id}"><span class="yz-hd">${wd(g.date)} ${fmt(g.date)}<small>${esc(g.stop||"")}</small></span>
-        <span class="yz-hs">${r.rows.map(p=>`<span class="${yzPc(p)}${p.id===w?" w":""}">${p.id===w?"👑 ":""}${esc(p.name)} ${p.total}</span>`).join("")}</span></button>`}).join("")}</div>`:"";
+  const hist=[...all.filter(g=>yzResult(g).done),...mdWins()].sort((a,b)=>(b.end||b.at||0)-(a.end||a.at||0));
+  const hm=x=>{try{return new Date(x.end||x.at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}catch{return ""}};
+  const where=x=>[x.camp,x.stop].filter(Boolean).map(esc).join(" · ");
+  const histHtml=hist.length?`<div class="card"><h3 class="yz-h">Games on the road<small>${hist.length} game${hist.length===1?"":"s"} · where & when we played</small></h3>${hist.map(g=>{
+      if(g.t==="md")return `<div class="yz-hrow md-row"><span class="yz-hd">${wd(g.date)} ${fmt(g.date)} <span class="yz-t2">${hm(g)}</span><small>${where(g)}</small></span>
+        <span class="yz-hs"><span class="yz-gt">🏠 Monopoly Deal</span><span class="${yzPc({id:g.w})} w">👑 ${esc(PEOPLE[g.w]||"")}</span></span></div>`;
+      const r=yzResult(g),w=r.winners.length===1?r.winners[0].id:null;
+      return `<button type="button" class="yz-hrow" data-yz="game" data-g="${g.id}"><span class="yz-hd">${wd(g.date)} ${fmt(g.date)} <span class="yz-t2">${hm(g)}</span><small>${where(g)}</small></span>
+        <span class="yz-hs"><span class="yz-gt">🎲 ${yzV(g).name}</span>${r.rows.map(p=>`<span class="${yzPc(p)}${p.id===w?" w":""}">${p.id===w?"👑 ":""}${esc(p.name)} ${p.total}</span>`).join("")}</span></button>`}).join("")}</div>`:"";
   return `<div class="vhead"><div class="wrap"><button class="ib" type="button" data-yz="close" aria-label="Back">${icon("back")}</button>
       <h2>Games<small>Yatzy & Monopoly Deal on the road</small></h2><span style="width:40px"></span></div></div>
     <div class="wrap vbody">${mdHtml()}${liveHtml}<h3 class="yz-sec">🎲 Yatzy</h3>
@@ -2932,7 +2938,7 @@ function yzHomeHtml(){const all=yzGames(),live=all.filter(g=>!yzResult(g).done),
         <div class="yz-rules" role="group" aria-label="Rules">${Object.entries(YZV).map(([k,v])=>`<button type="button" aria-pressed="${YZ.rules===k}" data-yz="rules" data-r="${k}"><b>${v.name}</b><small>${v.sub}</small></button>`).join("")}</div>
         <button type="button" class="btn primary" data-yz="new" ${nSel?"":"disabled"}>Start game${nSel?` · ${nSel} player${nSel===1?"":"s"}`:""}</button></div>
       ${lb}${histHtml}
-      ${!all.length?`<p class="empty">No games yet — start one and the sheet fills in as you play. Both phones see the same sheet.</p>`:""}
+      ${!all.length&&!mdWins().length?`<p class="empty">No games yet — start one and the sheet fills in as you play. Both phones see the same sheet.</p>`:""}
     </div>`}
 
 function yzGameHtml(g){const r=yzResult(g),t=yzTurn(g),ps=g.players||[],v=yzV(g),rolled=YZ.showDice&&!YZ.dice.some(x=>!x);
@@ -2990,10 +2996,10 @@ document.addEventListener("click",e=>{
     if(Object.values(PEOPLE).some(x=>x.toLowerCase()===n.toLowerCase()))return toast("Already on the list");
     if(!YZ.guests.some(x=>x.toLowerCase()===n.toLowerCase()))YZ.guests.push(n);YZ.sel[id]=1;renderYz()}
   else if(a==="new"){const ps=[...$("#yzview").querySelectorAll('[data-yz="sel"][aria-pressed="true"]')].map(x=>({id:x.dataset.p,name:x.dataset.n}));if(!ps.length)return;
-    const s=currentStop(),id=add("yz",{t:"game",date:today(),at:Date.now(),stop:s?.name||"",players:ps,rules:YZ.rules,done:false});
+    const s=currentStop(),id=add("yz",{t:"game",date:today(),at:Date.now(),stop:s?.name||"",players:ps,rules:YZ.rules,done:false,camp:nightInfo(today()).camp||""});
     YZ.g=id;YZ.dice=[0,0,0,0,0];YZ.held=[0,0,0,0,0];YZ.rolls=0;renderYz();$("#yzview").scrollTop=0}
   else if(a==="cell")yzPick(d.p,d.k);
-  else if(a==="mdwin"){add("yz",{t:"md",w:d.p,date:today(),at:Date.now(),stop:currentStop()?.name||""});try{navigator.vibrate?.(30)}catch{}toast(`👑 ${PEOPLE[d.p]} +1`)}
+  else if(a==="mdwin"){add("yz",{t:"md",w:d.p,date:today(),at:Date.now(),stop:currentStop()?.name||"",camp:nightInfo(today()).camp||""});try{navigator.vibrate?.(30)}catch{}toast(`👑 ${PEOPLE[d.p]} +1`)}
   else if(a==="mdundo"){const l=mdWins()[0];if(l){del("yz",l.id);toast("Last Monopoly Deal win removed")}}
   else if(a==="rules"){YZ.rules=d.r;yzSave("sil-yzrules",d.r);renderYz()}
   else if(a==="setrules"){YZ.rules=d.r;yzSave("sil-yzrules",d.r);patch("yz",YZ.g,{rules:d.r})}

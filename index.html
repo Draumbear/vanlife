@@ -528,6 +528,11 @@ body.adding #v-add.hide{visibility:visible}
         <button data-for="1">Per person</button>
       </div>
       <div class="note" id="s-derived" style="margin-top:0"></div>
+      <details class="fold sub2" id="s-fresh-d"><summary><span class="cap" style="margin:0">🌱 Fresh start target</span></summary>
+        <div class="note" style="margin:6px 0">From this date, Home measures you against a daily target instead of what's left of the pot. Good after an expensive stretch.</div>
+        <div class="grid2" style="margin:0"><label class="f" style="margin:0"><span>From</span><input id="s-fresh-from" type="date"></label>
+        <label class="f" style="margin:0"><span>Target / day (both, NZD)</span><input id="s-fresh-daily" type="text" inputmode="decimal" placeholder="100"></label></div>
+        <div class="note" style="margin:6px 0 0">Leave the date empty to switch it off. A weekly check-in arrives Sunday evening.</div></details>
       <details class="fold sub2"><summary><span class="cap" style="margin:0">Spent before you started logging</span></summary>
         <label class="f" style="margin:8px 0 0"><span>Amount (NZD)</span><input id="s-pre" type="text" inputmode="decimal" placeholder="0"></label></details>
     </div>
@@ -1060,7 +1065,8 @@ function renderHome(){
   $('h-days').textContent = s.daysLeft;
   $('h-end').textContent = 'until ' + fmtShort(st.end);
   // today: what today's share of the pot was, what's gone, what's left
-  const tSpent = vsum(between(t, t)), tBudget = s.daysLeft > 0 ? (s.avail + tSpent) / s.daysLeft : 0, tLeft = tBudget - tSpent;
+  const divv = st.perPerson ? 2 : 1, fr = st.fresh && st.fresh.from && t >= st.fresh.from && t <= st.end ? st.fresh : null, fDaily = fr ? (+fr.daily || 0) / divv : 0;
+  const tSpent = vsum(between(t, t)), tBudget = fr ? fDaily : s.daysLeft > 0 ? (s.avail + tSpent) / s.daysLeft : 0, tLeft = tBudget - tSpent;
   const tr = tBudget > 0 ? Math.min(1, tSpent / tBudget) : (tSpent > 0 ? 1 : 0), ring = $('t-ring');
   ring.setAttribute('stroke-dashoffset', (314.16 * (1 - tr)).toFixed(1));
   ring.setAttribute('stroke', tLeft < 0 ? 'var(--bad)' : tr > .8 ? 'var(--warn)' : 'var(--ok)');
@@ -1069,7 +1075,7 @@ function renderHome(){
   $('t-title').textContent = tSpent ? 'Spent ' + nz2(tSpent) + ' today' : 'Nothing spent yet today';
   $('t-sub').textContent = 'Today’s share ' + nz(tBudget) + each() + ' · ' + eur(Math.max(0, tLeft)) + ' left';
   $('today-h').textContent = dparse(t).toLocaleDateString('en-NZ', {weekday:'long', day:'numeric', month:'short'});
-  document.getElementById('hsub').textContent = (s.daysLeft ? 'Day ' + s.elapsed + '/' + s.totalDays + ' · ' : '') + nz(s.daily) + '/day from here';
+  document.getElementById('hsub').textContent = (s.daysLeft ? 'Day ' + s.elapsed + '/' + s.totalDays + ' · ' : '') + (fr ? '🌱 ' + nz(fDaily) + '/day target' : nz(s.daily) + '/day from here');
   renderQuick();
 
   const pct = Math.min(1, Math.max(0, s.pct));
@@ -1092,7 +1098,17 @@ function renderHome(){
 
   const diff = s.onPace - s.spent;
   const v = $('h-verdict');
-  if (s.daysLeft === 0 && t > st.end) {
+  if (fr) {
+    // fresh start: judge only the days since, against the daily target
+    const fDays = dayDiff(fr.from, t) + 1, fSpent = vsum(between(fr.from, t)), fAvg = fSpent / fDays, fDiff = fDaily * fDays - fSpent;
+    const finish = s.spent + fDaily * Math.max(0, s.daysLeft - 1) + Math.max(0, tLeft);
+    $('h-avg').textContent = nz(fAvg); $('h-avg').className = 'n ' + tone(fAvg / Math.max(0.01, fDaily));
+    $('h-avg-e').textContent = 'since ' + fmtShort(fr.from) + ' · goal ' + nz(fDaily);
+    v.innerHTML = (fDiff >= 0
+      ? '<span class="ok">🌱 ' + nz(fDiff) + ' under</span> your ' + nz(fDaily) + '/day target since ' + fmtShort(fr.from) + (fDays > 1 ? ' (' + nz(fAvg) + '/day)' : '') + '. Nice!'
+      : '<span class="bad">⚠ ' + nz(-fDiff) + ' over</span> your ' + nz(fDaily) + '/day target since ' + fmtShort(fr.from) + (fDays > 1 ? ' (' + nz(fAvg) + '/day)' : '') + '. A cheap day or two gets you back.') +
+      '<br><span class="dim" style="font-size:.78rem">Stick to it and the trip ends around <b>' + nz(finish) + '</b>' + each() + ' (plan was ' + nz(s.budget) + ').</span>';
+  } else if (s.daysLeft === 0 && t > st.end) {
     v.innerHTML = 'Trip finished. Final spend' + each() + ' <b>' + nz(s.spent) + '</b> (' + eur(s.spent) + ').';
   } else if (s.spent === 0) {
     v.innerHTML = 'Nothing logged yet — you have <b>' + nz((s.perDay)) + '</b> a day' + each() +
@@ -1108,7 +1124,7 @@ function renderHome(){
   }
 
   // week
-  const ws = weekStart(t), we = weekEnd(t);
+  const ws0 = weekStart(t), ws = fr && fr.from > ws0 ? fr.from : ws0, we = weekEnd(t);   // a fresh start mid-week counts from that day
   const wDays = tripDays(ws, we);                 // only the days you're actually travelling
   const wSpent = vsum(between(ws, we)), wTarget = s.perDay * wDays;
   $('w-range').textContent = wDays < 7 ? wDays + ' day' + (wDays === 1 ? '' : 's') + ' of trip · ' : '';
@@ -1759,6 +1775,7 @@ function fillSettings(){
   $('s-start').value = st.start;
   $('s-end').value = st.end;
   $('s-pre').value = st.preSpent || '';
+  $('s-fresh-from').value = st.fresh?.from || ''; $('s-fresh-daily').value = st.fresh?.daily || '';
   $('s-rate').value = st.rate;
   $('s-url').value = S.sync.url;
   $('s-key').value = S.sync.key;
@@ -1787,6 +1804,7 @@ function commitSettings(){
   st.start    = $('s-start').value || st.start;
   st.end      = $('s-end').value || st.end;
   st.preSpent = num($('s-pre').value, 0);
+  { const ff = $('s-fresh-from').value; st.fresh = ff ? {from: ff, daily: num($('s-fresh-daily').value, st.fresh?.daily || st.budgetValue || 100)} : null; }
   st.rate     = num($('s-rate').value, st.rate);
   st.updated_at = new Date().toISOString();
   st.dirty = true;
@@ -2254,7 +2272,7 @@ document.getElementById('s-for').addEventListener('click', e => {
   reexpress(S.settings.budgetMode, +b.dataset.for);
 });
 
-['s-budget','s-start','s-end','s-pre','s-rate'].forEach(id =>
+['s-budget','s-start','s-end','s-pre','s-rate','s-fresh-from','s-fresh-daily'].forEach(id =>
   document.getElementById(id).addEventListener('change', commitSettings));
 document.getElementById('s-rate-fetch').addEventListener('click', () => fetchRate(true));
 // Keep the connection details the moment they're entered — no need to remember

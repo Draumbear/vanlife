@@ -1107,7 +1107,7 @@ function renderHome(){
     v.innerHTML = (fDiff >= 0
       ? '<span class="ok">🌱 ' + nz(fDiff) + ' under</span> your ' + nz(fDaily) + '/day target since ' + fmtShort(fr.from) + (fDays > 1 ? ' (' + nz(fAvg) + '/day)' : '') + '. Nice!'
       : '<span class="bad">⚠ ' + nz(-fDiff) + ' over</span> your ' + nz(fDaily) + '/day target since ' + fmtShort(fr.from) + (fDays > 1 ? ' (' + nz(fAvg) + '/day)' : '') + '. A cheap day or two gets you back.') +
-      '<br><span class="dim" style="font-size:.78rem">Stick to it and the trip ends around <b>' + nz(finish) + '</b>' + each() + ' (plan was ' + nz(s.budget) + ').</span>';
+      '<br><span class="dim" style="font-size:.78rem">Whole trip: ' + (diff < 0 ? nz(-diff) + ' over' : nz(diff) + ' under') + ' the original pace · on target you end around <b>' + nz(finish) + '</b>' + each() + ' (plan ' + nz(s.budget) + ', ' + (finish > s.budget ? '+' + nz(finish - s.budget) : nz(s.budget - finish) + ' spare') + ').</span>';
   } else if (s.daysLeft === 0 && t > st.end) {
     v.innerHTML = 'Trip finished. Final spend' + each() + ' <b>' + nz(s.spent) + '</b> (' + eur(s.spent) + ').';
   } else if (s.spent === 0) {

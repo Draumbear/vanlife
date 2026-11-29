@@ -708,6 +708,28 @@ body.swapping #days [data-day]:not(.past){outline:1.5px dashed color-mix(in srgb
 #yzview .pill.pb[aria-pressed="true"],#yzview .pill.py[aria-pressed="true"]{background:var(--pc);border-color:var(--pcd);color:#fff}#yzview .pill.py[aria-pressed="true"]{color:var(--yzy-ink)}
 #yzview .yz-t thead th.pb,#yzview .yz-t thead th.py{color:var(--pcd)}
 #yzview .yz-gt{font-size:.74rem;color:var(--muted);font-weight:600;white-space:nowrap}#yzview .yz-t2{font-weight:500;color:var(--muted);font-size:.78rem}#yzview .md-row{cursor:default}
+/* yatzy: warnings, who starts, celebrations */
+#yzview .yz-warn{border-color:#d9822b;background:color-mix(in srgb,#d9822b 14%,var(--card));font-weight:800;color:var(--ink)}#yzview .yz-warn small{display:block;font-weight:500;font-size:.84rem;margin-top:4px;color:var(--ink)}
+#yzview .yz-first{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700}
+.yzfx{position:fixed;inset:0;z-index:80;pointer-events:none;overflow:hidden;display:grid;place-items:center}
+.yzfx i{position:absolute;top:-16px;height:12px;border-radius:2px;animation:yzfall linear forwards}
+@keyframes yzfall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(110vh) rotate(760deg)}}
+.yzfx-b{font:900 2rem var(--display);color:#fff;text-align:center;padding:16px 26px;border-radius:20px;background:#1f3f9a;border:4px solid #f0b92e;box-shadow:0 12px 40px rgba(0,0,0,.35);animation:yzpop .55s cubic-bezier(.2,1.6,.4,1),yzout .4s ease-in 2.1s forwards}
+.yzfx.py .yzfx-b{background:#f0b92e;border-color:#1f3f9a;color:#2d2104}
+.yzfx-b small{display:block;font:700 1rem var(--body);opacity:.9}
+@keyframes yzpop{0%{transform:scale(.2) rotate(-8deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes yzout{to{transform:scale(.8);opacity:0}}
+.yzfx.win{pointer-events:auto;background:rgba(8,14,40,.72)}
+.yzwin{position:relative;background:#fffdf4;color:#1b2140;border-radius:26px;padding:22px 20px 18px;text-align:center;width:min(86vw,340px);border:5px solid #f0b92e;box-shadow:0 20px 60px rgba(0,0,0,.45);animation:yzpop .7s cubic-bezier(.2,1.5,.4,1)}
+.yzfx.pb .yzwin{border-color:#1f3f9a}.yzfx.py .yzwin{border-color:#f0b92e}
+.yzwin .crown{font-size:3.6rem;line-height:1;animation:yzbob 1.4s ease-in-out infinite}
+@keyframes yzbob{50%{transform:translateY(-6px) rotate(6deg)}}
+.yzwin h2{font:900 2rem var(--display);margin:6px 0 10px}.yzfx.pb .yzwin h2{color:#1f3f9a}.yzfx.py .yzwin h2{color:#a97a10}
+.yzwin .ws{display:grid;gap:6px;margin-bottom:8px}.yzwin .ws>div{display:grid;grid-template-columns:1fr auto;align-items:center;padding:8px 12px;border-radius:12px;background:#f2f0e6;text-align:left}
+.yzwin .ws>div small{grid-column:1/-1;font-size:.74rem;color:#5d6377}.yzwin .ws b{font:900 1.4rem var(--display)}
+.yzwin .ws>.pb.top{background:#1f3f9a;color:#fff}.yzwin .ws>.py.top{background:#f0b92e;color:#2d2104}.yzwin .ws>.top small{color:inherit;opacity:.85}
+.yzwin p{margin:0 0 12px;color:#5d6377;font-weight:600}.yzwin .btn{width:100%;background:#1f3f9a;border-color:#152c70;color:#fff}
+@media (prefers-reduced-motion:reduce){.yzfx i{display:none}.yzfx-b,.yzwin,.yzwin .crown{animation:none}}
 #yzview .yz-tabs{position:sticky;top:0;z-index:2;background:inherit;padding:10px 0 2px}#yzview .yz-tabs .wrap{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #yzview .yz-tabs button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 6px;font:800 .92rem var(--display);cursor:pointer}
 #yzview .yz-tabs button[aria-selected="true"]{background:var(--yzb);border-color:var(--yzb-d);color:#fff;box-shadow:inset 0 -3px 0 var(--yzy)}
@@ -2891,7 +2913,17 @@ function yzFromDice(k,v,d=YZ.dice){if(d.some(x=>!x))return null;const c=[0,0,0,0
   const run=n=>{for(let s=1;s<=7-n;s++){let ok=true;for(let i=s;i<s+n;i++)if(!has.has(i))ok=false;if(ok)return true}return false};
   return {tk:mx>=3?sum:0,fk:mx>=4?sum:0,fh:(c.includes(3)&&c.includes(2))||mx===5?25:0,ss:run(4)?30:0,ls:run(5)?40:0,yz:mx===5?50:0,ch:sum}[k]}
 const yzIsYahtzee=(d=YZ.dice)=>d.every(x=>x&&x===d[0]);
-function yzTurn(g){const ps=g.players||[];let best=null,min=99;ps.forEach(p=>{const f=yzTot(yzSc(g.id,p.id),yzV(g)).filled;if(f<min){min=f;best=p}});return min>=yzV(g).cats.length?null:best}
+const yzFilled=(g,p)=>yzTot(yzSc(g.id,p.id),yzV(g)).filled;
+/* who started: set when the first box is scored (or picked); for older games, whoever is a box ahead */
+function yzFirst(g){const ps=g.players||[];if(g.first&&ps.some(p=>p.id===g.first))return g.first;const c=ps.map(p=>yzFilled(g,p)),mx=Math.max(...c),mn=Math.min(...c);return mx>mn?ps[c.indexOf(mx)].id:null}
+function yzOrder(g){const ps=g.players||[],i=Math.max(0,ps.findIndex(p=>p.id===yzFirst(g)));return [...ps.slice(i),...ps.slice(0,i)]}
+function yzTurn(g){let best=null,min=99;yzOrder(g).forEach(p=>{const f=yzFilled(g,p);if(f<min){min=f;best=p}});return min>=yzV(g).cats.length?null:best}
+/* sanity check: in turn order, nobody may be ahead of a player who goes before them, and nobody more than one box ahead */
+function yzCheck(g){const ord=yzOrder(g),c=ord.map(p=>yzFilled(g,p)),out=[];if(ord.length<2)return out;
+  const mx=Math.max(...c),mn=Math.min(...c);
+  if(mx-mn>1){const hi=ord[c.indexOf(mx)],lo=ord[c.indexOf(mn)];out.push(`<b>${esc(hi.name)}</b> has ${mx-mn} more boxes filled in than <b>${esc(lo.name)}</b>.`)}
+  else for(let i=1;i<c.length;i++)if(c[i]>c[i-1])out.push(`<b>${esc(ord[i].name)}</b> is a box ahead of <b>${esc(ord[i-1].name)}</b>, who goes first.`);
+  return out}
 function yzResult(g){const rows=(g.players||[]).map(p=>({...p,...yzTot(yzSc(g.id,p.id),yzV(g))}));const top=Math.max(...rows.map(r=>r.total));
   const done=rows.length&&rows.every(r=>r.filled>=yzV(g).cats.length);const winners=done?rows.filter(r=>r.total===top):[];return {rows,top,done,winners}}
 const yzDie=(v,i,held,anim)=>`<button type="button" class="die${held?" h":""}${v?"":" blank"}${anim&&!held?" roll":""}" data-yz="hold" data-i="${i}" aria-label="${v?"Die showing "+v:"Not rolled"}${held?", held":""}">${Array.from({length:9},(_,j)=>`<i${v&&PIPS[v].includes(j)?' class="on"':""}></i>`).join("")}</button>`;
@@ -2907,7 +2939,19 @@ function yzStats(){const by={},games=yzGames().filter(g=>yzResult(g).done);
 function renderYz(){const el=$("#yzview");if(!el)return;if(!YZ.open){el.hidden=true;el.innerHTML="";return}
   el.hidden=false;const sc=el.scrollTop,g=YZ.g&&state.yz.find(x=>x.id===YZ.g&&x.t==="game");
   el.innerHTML=g?yzGameHtml(g):yzHomeHtml();el.scrollTop=sc;YZ.anim=false;
-  if(g){const r=yzResult(g);if(r.done&&!g.done)setTimeout(()=>{const cur=S.docs.yz[g.id];if(cur&&!cur.done)patch("yz",g.id,{done:true,end:Date.now()})},0)}}
+  if(g){const r=yzResult(g);if(r.done&&!g.done)setTimeout(()=>{const cur=S.docs.yz[g.id];if(cur&&!cur.done)patch("yz",g.id,{done:true,end:Date.now()})},0);
+    if(r.done&&(!g.end||Date.now()-g.end<20*60e3)&&!yzWon().includes(g.id)){yzSave("sil-yzwon",JSON.stringify([...yzWon(),g.id].slice(-50)));setTimeout(()=>yzVictory(g),150)}}}
+const yzWon=()=>{try{return JSON.parse(yzLS("sil-yzwon","[]"))||[]}catch{return []}};
+const yzConfetti=n=>Array.from({length:n},(_,i)=>`<i style="left:${(Math.random()*100).toFixed(1)}%;animation-delay:${(Math.random()*.7).toFixed(2)}s;animation-duration:${(1.8+Math.random()*1.6).toFixed(2)}s;background:${i%2?"#2a4fb8":"#f0b92e"};width:${6+Math.random()*6|0}px"></i>`).join("");
+function yzFx(kind,html,pc){const el=document.createElement("div");el.className=`yzfx ${kind} ${pc||""}`;el.setAttribute("aria-live","polite");
+  el.innerHTML=yzConfetti(kind==="bonus"?24:40)+`<div class="yzfx-b">${html}</div>`;document.body.appendChild(el);try{navigator.vibrate?.([40,60,40])}catch{}setTimeout(()=>el.remove(),2600)}
+function yzVictory(g){const r=yzResult(g),solo=r.winners.length===1,w=solo?r.winners[0]:null,pc=w?yzPc(w):"",v=yzV(g);
+  const el=document.createElement("div");el.className=`yzfx win ${pc}`;el.setAttribute("role","dialog");el.setAttribute("aria-label","Game over");
+  el.innerHTML=yzConfetti(70)+`<div class="yzwin"><div class="crown">${solo?"👑":"🤝"}</div><h2>${solo?`${esc(w.name)} wins!`:"It's a tie!"}</h2>
+    <div class="ws">${[...r.rows].sort((a,b)=>b.total-a.total).map(p=>`<div class="${yzPc(p)}${w&&p.id===w.id?" top":""}"><span>${esc(p.name)}</span><b>${p.total}</b><small>${p.bonus?`⭐ bonus`:""}${p.yb||((yzSc(g.id,p.id).yz)===50)?` 🎲 ${v.name}`:""}</small></div>`).join("")}</div>
+    ${solo&&r.rows.length>1?`<p>${(()=>{const sec=[...r.rows].sort((a,b)=>b.total-a.total)[1];return `by ${w.total-sec.total} point${w.total-sec.total===1?"":"s"}`})()}</p>`:""}
+    <button type="button" class="btn primary">Nice!</button></div>`;
+  el.addEventListener("click",e=>{if(e.target.closest("button")||e.target===el)el.remove()});document.body.appendChild(el);try{navigator.vibrate?.([60,80,60,80,120])}catch{}}
 
 function yzHomeHtml(){const all=yzGames(),live=all.filter(g=>!yzResult(g).done),st=yzStats();
   const known=new Map([["p1",PEOPLE.p1],["p2",PEOPLE.p2]]);
@@ -2956,7 +3000,9 @@ function yzGameHtml(g){const r=yzResult(g),t=yzTurn(g),ps=g.players||[],v=yzV(g)
   const ybRow=!v.yb?"":`<tr><td>Yahtzee bonus<small>100 each</small></td>${ps.map(p=>{const n=yzSc(g.id,p.id).yb||0;return `<td class="${yzPc(p)}${t&&t.id===p.id?" cur":""}"><div class="yz-yb"><button type="button" data-yz="yb" data-p="${esc(p.id)}" data-d="-1" aria-label="Remove Yahtzee bonus" ${n?"":"disabled"}>−</button><b>${n?n*100:0}</b><button type="button" data-yz="yb" data-p="${esc(p.id)}" data-d="1" aria-label="Add Yahtzee bonus">+</button></div></td>`}).join("")}</tr>`;
   const lead=Math.max(...tots.map(x=>x.total));
   const banner=r.done?`<div class="card yz-win ${r.winners.length===1?yzPc(r.winners[0]):""}">${r.winners.length===1?`👑 <b>${esc(r.winners[0].name)}</b> wins with ${r.top}`:`🤝 Tie at ${r.top}`}<small>${r.rows.map(p=>`${esc(p.name)} ${p.total}`).join(" · ")}</small></div>`
-    :`<div class="yz-turn"><span class="yz-who">${t?`<b class="${yzPc(t)}">${esc(t.name)}</b>'s turn`:""}</span><span>${tots.reduce((a,x)=>a+x.filled,0)}/${v.cats.length*ps.length} boxes</span></div>
+    :`${(()=>{const w=yzCheck(g);return w.length?`<div class="card yz-warn" role="alert">⚠️ Something looks off<small>${w.join(" ")} Maybe a box went in the wrong column: tap it and choose “Clear box”.</small></div>`:""})()}
+      ${ps.length>1&&tots.every(x=>!x.filled)?`<div class="yz-first"><span>Who starts?</span>${ps.map(p=>`<button type="button" class="pill ${yzPc(p)}" aria-pressed="${yzFirst(g)===p.id||(!yzFirst(g)&&ps[0].id===p.id)}" data-yz="first" data-p="${esc(p.id)}">${esc(p.name)}</button>`).join("")}</div>`:""}
+      <div class="yz-turn"><span class="yz-who">${t?`<b class="${yzPc(t)}">${esc(t.name)}</b>'s turn`:""}</span><span>${tots.reduce((a,x)=>a+x.filled,0)}/${v.cats.length*ps.length} boxes</span></div>
       <div class="yz-opts"><button type="button" class="pill" data-yz="dicetog">${YZ.showDice?"Hide dice roller":"🎲 Show dice roller"}</button>${tots.every(x=>!x.filled)?Object.entries(YZV).filter(([k])=>YZV[k]!==v).map(([k,o])=>`<button type="button" class="pill" data-yz="setrules" data-r="${k}">Switch to ${o.name} rules</button>`).join(""):""}</div>`;
   const roller=r.done||!YZ.showDice?"":`<div class="card yz-roll ${t?yzPc(t):""}"><div class="yz-dice">${YZ.dice.map((v,i)=>yzDie(v,i,YZ.held[i],YZ.anim)).join("")}</div>
       <div class="yz-rb"><button type="button" class="btn primary" data-yz="roll" ${YZ.rolls>=3?"disabled":""}>${YZ.rolls?`Roll again (${3-YZ.rolls} left)`:"Roll dice"}</button>${YZ.rolls?`<button type="button" class="btn" data-yz="clear">Clear</button>`:""}</div>
@@ -2983,9 +3029,14 @@ function yzPick(pid,k){const g=state.yz.find(x=>x.id===YZ.g);if(!g)return;const 
     <div class="yz-grid">${opts.map(([val,l])=>`<button type="button" class="btn${val===cur?" primary":""}" data-yzset="${val}">${l}</button>`).join("")}</div>
     ${cur!=null?`<div class="end"><button type="button" class="btn danger" data-yzset="clr">Clear box</button><span></span></div>`:""}`,"yz");
   $("#form").dataset.p=pid;$("#form").dataset.k=k}
-function yzSet(pid,k,v,dice){const id=YZ.g+"~"+pid,o=S.docs.yz[id]||{t:"sc",g:YZ.g,p:pid,s:{}},s={...o.s};
+function yzSet(pid,k,v,dice){const id=YZ.g+"~"+pid,o=S.docs.yz[id]||{t:"sc",g:YZ.g,p:pid,s:{}},s={...o.s},g=state.yz.find(x=>x.id===YZ.g),gv=yzV(g),before=yzTot(s,gv);
+  if(g&&v!=null&&!g.first&&(g.players||[]).every(p=>!yzFilled(g,p)))patch("yz",g.id,{first:pid});
   if(dice&&yzV(state.yz.find(x=>x.id===YZ.g)).yb&&yzIsYahtzee()&&s.yz===50&&k!=="yz")s.yb=(s.yb||0)+1;
   if(v==null)delete s[k];else s[k]=v;put("yz",id,{...o,s});
+  const after=yzTot(s,gv),who=(g?.players||[]).find(p=>p.id===pid),pc=yzPc(who||{id:pid}),nm=esc(who?.name||"");
+  if(k==="yz"&&v===50)setTimeout(()=>yzFx("yatzy",`🎲 ${gv.name.toUpperCase()}!<small>${nm} +50</small>`,pc),60);
+  else if((s.yb||0)>(o.s.yb||0))setTimeout(()=>yzFx("yatzy",`🎲 ${gv.name.toUpperCase()} BONUS!<small>${nm} +100</small>`,pc),60);
+  else if(before.bonus===0&&after.bonus>0)setTimeout(()=>yzFx("bonus",`⭐ Bonus!<small>${nm} +${gv.bonus}</small>`,pc),60);
   if(dice||v!=null){YZ.dice=[0,0,0,0,0];YZ.held=[0,0,0,0,0];YZ.rolls=0}renderYz()}
 
 document.addEventListener("click",e=>{
@@ -3003,6 +3054,7 @@ document.addEventListener("click",e=>{
     const s=currentStop(),id=add("yz",{t:"game",date:today(),at:Date.now(),stop:s?.name||"",players:ps,rules:YZ.rules,done:false,camp:nightInfo(today()).camp||""});
     YZ.g=id;YZ.dice=[0,0,0,0,0];YZ.held=[0,0,0,0,0];YZ.rolls=0;renderYz();$("#yzview").scrollTop=0}
   else if(a==="cell")yzPick(d.p,d.k);
+  else if(a==="first"){patch("yz",YZ.g,{first:d.p})}
   else if(a==="tab"){YZ.tab=d.t;yzSave("sil-yztab",d.t);renderYz();$("#yzview").scrollTop=0}
   else if(a==="mdwin"){add("yz",{t:"md",w:d.p,date:today(),at:Date.now(),stop:currentStop()?.name||"",camp:nightInfo(today()).camp||""});try{navigator.vibrate?.(30)}catch{}toast(`👑 ${PEOPLE[d.p]} +1`)}
   else if(a==="mdundo"){const l=mdWins()[0];if(l){del("yz",l.id);toast("Last Monopoly Deal win removed")}}

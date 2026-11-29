@@ -1561,15 +1561,15 @@ async function pullAurora(force){const c=keaCred()||cred,L=auroraLoc();if(aurBus
   const alts=auroraAlts(L).map(a=>[+a.lat.toFixed(4),+a.lng.toFixed(4),a.name]);
   try{const r=await fetch(c.url.replace(/\/+$/,"")+`/functions/v1/aurora?lat=${L.lat}&lng=${L.lng}${alts.length?"&alts="+encodeURIComponent(JSON.stringify(alts)):""}`);if(r.ok){aur={key,at:Date.now(),name:L.name,d:await r.json()};try{localStorage.setItem(AUK,JSON.stringify(aur))}catch{}renderExtras();if($("#form")?.dataset.type==="aurora")openAurora()}}
   catch{}finally{aurBusy=false}}
-const AURL=["Unlikely","Maybe on camera","Good chance on camera","Visible by eye"];
+const AURL=["Unlikely","Small chance · worth a look on camera","Good chance on camera","Visible by eye"];
 const kpTxt=k=>k==null?"–":(Math.round(k*10)/10).toString();
 function aurVerdict(n){if(!n)return {t:"No forecast",lvl:0};let lvl=n.level,t=AURL[lvl];
   if(lvl>0&&n.clearest!=null&&n.clearest>85){t+=" · but cloudy";lvl=Math.min(lvl,1)}
   return {t,lvl}}
-function auroraCard(){const o=aur?.d;if(!o||!o.nights?.length)return "";const t0=o.nights[0],v=aurVerdict(t0),live=o.now?.dark&&o.now.level>=2;
+function auroraCard(){const o=aur?.d;if(!o||!o.nights?.length)return "";const t0=o.nights[0],v=aurVerdict(t0),live=o.now?.dark&&o.now.level>=1;
   const nm=d=>d===today()||d===addDays(today(),-1)&&new Date().getHours()<12?"Tonight":wd(d);
   return `<button type="button" class="aur" data-aurora aria-label="Aurora outlook">
-    <span class="top"><span class="k">🌌 Aurora · ${esc(aur.name||"here")}</span>${live?`<span class="live">HAPPENING NOW</span>`:""}</span>
+    <span class="top"><span class="k">🌌 Aurora · ${esc(aur.name||"here")}</span>${live?`<span class="live">${o.now.level>=2?"HAPPENING NOW":"LOOK SOUTH?"}</span>`:""}</span>
     <span class="v"><span class="dot l${v.lvl}"></span>${nm(t0.date)}: ${esc(v.t)}</span>
     ${t0.best?`<span class="awin">Best ${t0.best.from}–${t0.best.to} · ~${t0.best.cloud}% cloud · dark from ${t0.darkFrom}${t0.moon?.illum>40?` · moon ${t0.moon.illum}%`:""}</span>`:""}
     <span class="anights">${o.nights.map(n=>{const x=aurVerdict(n);return `<span class="an"><b><span class="dot l${x.lvl}" style="width:8px;height:8px"></span>${nm(n.date)}</b>Kp ${kpTxt(n.kpMax)}<br>☁️ ${n.cloud??"–"}% cloud</span>`}).join("")}</span></button>`}
@@ -1636,8 +1636,8 @@ function openAurora(){const o=aur?.d;if(!o){pullAurora(true);return toast("Check
     <p class="muted" style="margin:-4px 0 8px">For ${esc(aur.name||"where you sleep tonight")} · the line on each bar is the Kp you need here.</p>
     ${o.nights.map(row).join("")}
     ${altsBlock}
-    <div class="card" style="padding:10px 12px;margin:10px 0"><div style="font-weight:800">Right now${n.dark&&n.level>=2?` <span style="color:#1f9d6a">· active, look south!</span>`:""}</div>
-      <div class="muted" style="font-size:.84rem">Kp ${kpTxt(n.kp)} · Bz ${n.bz??"–"} nT${n.bz!=null?(n.bz<=-5?" (south, good)":" (north, quiet)"):""} · solar wind ${n.speed??"–"} km/s · oval strength south of you ${n.oval??"–"}% · cloud ${n.cloud!=null?Math.round(n.cloud):"–"}%</div></div>
+    <div class="card" style="padding:10px 12px;margin:10px 0"><div style="font-weight:800">Right now${n.dark&&n.level>=1?` <span style="color:#1f9d6a">· ${n.level>=2?"active, look south!":"might be showing, try the camera"}</span>`:""}</div>
+      <div class="muted" style="font-size:.84rem">Kp ${kpTxt(n.kp)} · Bz ${n.bz??"–"} nT${n.bz!=null?(n.bz<=-5?" (south, good)":" (north, quiet)"):""} · solar wind ${n.speed??"–"} km/s · oval strength south of you ${n.oval??"–"}%${n.hp!=null?` · southern aurora power ${n.hp} GW${n.hp>=30?" (elevated)":""}`:""} · cloud ${n.cloud!=null?Math.round(n.cloud):"–"}%</div></div>
     <b>How to see it</b><ul><li>Look south, away from town lights, in the best window above.</li><li>Phone on night mode (3–10 s), braced on something: the camera sees it long before your eyes do.</li><li>A bright moon washes out faint aurora, so the hours after moonset are better; a clear southern horizon (lake, beach, hill) helps.</li><li>Bz going strongly south (−10 or lower) with fast wind (500+ km/s) is when it kicks off.</li></ul>
     <p class="muted" style="font-size:.82rem;margin:8px 0 4px">Notifications: around 10 am and 2 pm if tonight or tomorrow night looks good (time to pick a campsite with a view south), again in the evening, and a "look south now" alert when it's actually happening and the sky is clear enough.</p>
     <div class="row2" style="display:flex;gap:8px;flex-wrap:wrap"><a class="pill" href="https://www.swpc.noaa.gov/communities/aurora-dashboard-experimental" target="_blank" rel="noopener">NOAA aurora dashboard</a><a class="pill" href="https://www.spaceweatherlive.com/en/auroral-activity/auroral-oval.html" target="_blank" rel="noopener">Southern oval</a><button type="button" class="pill" data-aurorarefresh>Refresh</button></div></div>`,"aurora","")}
@@ -3251,7 +3251,7 @@ try{const tb=localStorage.getItem("sil-tab");if(tb==="places"||tb==="wall")docum
 refresh();setChip();
 const SPLASH_HTML=$("#splash")?.outerHTML||"";
 try{const a=JSON.parse(localStorage.getItem("sil-aurora")||"null"),o=a?.d,n0=o?.nights?.[0];
-  if(o&&Date.now()-a.at<12*36e5){const good=(n0&&n0.level>=2&&!(n0.clearest>85))||(o.now?.dark&&o.now.level>=2);if(good){$("#splash")?.classList.add("aur");if(n0?.level>=3||o.now?.level>=3)$("#splash")?.classList.add("aur-strong")}}}catch{}
+  if(o&&Date.now()-a.at<12*36e5){const good=(n0&&n0.level>=1&&!(n0.clearest>85))||(o.now?.dark&&o.now.level>=1);if(good){$("#splash")?.classList.add("aur");if(n0?.level>=3||o.now?.level>=3)$("#splash")?.classList.add("aur-strong")}}}catch{}
 if(/[?&]from=kea/.test(location.search)){$("#splash")?.classList.add("landing");history.replaceState(null,"",location.pathname)}
 setTimeout(()=>$("#splash")?.remove(),$("#splash")?.classList.contains("landing")?3900:2400);
 /* going to Kea: the kea chews the van's rubber, then flies off into Kea's own animation */

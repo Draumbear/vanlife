@@ -2898,6 +2898,8 @@ function mdHtml(){const w=mdWins(),n1=w.filter(x=>x.w==="p1").length,n2=w.filter
     <div class="md-score"><span class="pb"><b>${n1}</b>${esc(PEOPLE.p1)}</span><div class="yz-bar py"><i class="pb" style="width:${w.length?n1/tot*100:50}%"></i></div><span class="py"><b>${n2}</b>${esc(PEOPLE.p2)}</span></div>
     <div class="md-btns"><button type="button" class="btn md-w pb" data-yz="mdwin" data-p="p1">👑 ${esc(PEOPLE.p1)} won</button><button type="button" class="btn md-w py" data-yz="mdwin" data-p="p2">👑 ${esc(PEOPLE.p2)} won</button></div>
     ${w.length?`<div class="md-last">${w.slice(0,6).map(x=>`<span class="${yzPc({id:x.w})}" title="${esc(fmt(x.date))}${x.stop?" · "+esc(x.stop):""}">${esc(PEOPLE[x.w][0])}</span>`).join("")}<button type="button" class="linkx" data-yz="mdundo">Undo last</button></div>`:""}</div>`}
+/* where we're playing: before noon that's still last night's campsite */
+function yzWhere(){const nd=new Date().getHours()<12?addDays(today(),-1):today(),st=stopFor(nd)||currentStop();return {stop:st?.name||"",camp:nightInfo(nd).camp||""}}
 const yzGames=()=>state.yz.filter(x=>x.t==="game").sort((a,b)=>(b.at||0)-(a.at||0));
 const yzSc=(g,p)=>S.docs.yz[g+"~"+p]?.s||{};
 function yzTot(s,v){let up=0,lo=0,par=0;
@@ -3051,12 +3053,12 @@ document.addEventListener("click",e=>{
     if(Object.values(PEOPLE).some(x=>x.toLowerCase()===n.toLowerCase()))return toast("Already on the list");
     if(!YZ.guests.some(x=>x.toLowerCase()===n.toLowerCase()))YZ.guests.push(n);YZ.sel[id]=1;renderYz()}
   else if(a==="new"){const ps=[...$("#yzview").querySelectorAll('[data-yz="sel"][aria-pressed="true"]')].map(x=>({id:x.dataset.p,name:x.dataset.n}));if(!ps.length)return;
-    const s=currentStop(),id=add("yz",{t:"game",date:today(),at:Date.now(),stop:s?.name||"",players:ps,rules:YZ.rules,done:false,camp:nightInfo(today()).camp||""});
+    const s=currentStop(),id=add("yz",{t:"game",date:today(),at:Date.now(),players:ps,rules:YZ.rules,done:false,...yzWhere()});
     YZ.g=id;YZ.dice=[0,0,0,0,0];YZ.held=[0,0,0,0,0];YZ.rolls=0;renderYz();$("#yzview").scrollTop=0}
   else if(a==="cell")yzPick(d.p,d.k);
   else if(a==="first"){patch("yz",YZ.g,{first:d.p})}
   else if(a==="tab"){YZ.tab=d.t;yzSave("sil-yztab",d.t);renderYz();$("#yzview").scrollTop=0}
-  else if(a==="mdwin"){add("yz",{t:"md",w:d.p,date:today(),at:Date.now(),stop:currentStop()?.name||"",camp:nightInfo(today()).camp||""});try{navigator.vibrate?.(30)}catch{}toast(`👑 ${PEOPLE[d.p]} +1`)}
+  else if(a==="mdwin"){add("yz",{t:"md",w:d.p,date:today(),at:Date.now(),...yzWhere()});try{navigator.vibrate?.(30)}catch{}toast(`👑 ${PEOPLE[d.p]} +1`)}
   else if(a==="mdundo"){const l=mdWins()[0];if(l){del("yz",l.id);toast("Last Monopoly Deal win removed")}}
   else if(a==="rules"){YZ.rules=d.r;yzSave("sil-yzrules",d.r);renderYz()}
   else if(a==="setrules"){YZ.rules=d.r;yzSave("sil-yzrules",d.r);patch("yz",YZ.g,{rules:d.r})}
